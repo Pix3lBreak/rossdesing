@@ -77,6 +77,7 @@ export const AdminDashboardPage: React.FC = () => {
     authError,
     verifyAdminCredentials,
     loginWithGoogle,
+    switchGoogleAccount,
     logout,
   } = useAuth();
   const [section, setSection] = useState<AdminSection>('dashboard');
@@ -194,6 +195,8 @@ export const AdminDashboardPage: React.FC = () => {
     }
   };
 
+  const isInsideIframe = typeof window !== 'undefined' && window.self !== window.top;
+
   if (!adminUnlocked || !user || !isAdmin) {
     return (
       <div className="min-h-screen bg-[#101113] text-stone-100 flex items-center justify-center p-6">
@@ -219,8 +222,19 @@ export const AdminDashboardPage: React.FC = () => {
           </div>
 
           {authError && (
-            <div className="p-3 rounded-lg bg-red-950/60 border border-red-500/40 text-xs text-red-200 break-words select-all">
-              {authError}
+            <div className="p-3 rounded-lg bg-red-950/60 border border-red-500/40 text-xs text-red-200 break-words select-all space-y-2">
+              <div>{authError}</div>
+              {isInsideIframe && (
+                <a
+                  href={typeof window !== 'undefined' ? window.location.href : '#/admin'}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 text-amber-300 hover:text-amber-200 font-semibold underline"
+                >
+                  <span>Abrir panel en pestaña nueva</span>
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+              )}
             </div>
           )}
 
@@ -285,18 +299,36 @@ export const AdminDashboardPage: React.FC = () => {
               >
                 Continuar con Google (rossdsing@gmail.com)
               </button>
+              {isInsideIframe && (
+                <a
+                  href={typeof window !== 'undefined' ? window.location.href : '#/admin'}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full py-2.5 px-4 bg-white/10 hover:bg-white/15 text-stone-200 text-xs font-medium rounded-xl flex items-center justify-center gap-1.5"
+                >
+                  <span>¿No abre Google aquí? Abrir en pestaña nueva</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              )}
             </div>
           ) : (
             <div className="space-y-3">
-              <p className="text-xs text-stone-300">
-                Sesión iniciada como <strong>{user.email}</strong> (sin permisos de administrador en Firebase).
+              <p className="text-xs text-stone-300 leading-relaxed">
+                Tu navegador inició sesión con <strong>{user.email}</strong>, que no tiene permisos de administrador. Selecciona la cuenta propietaria <strong>rossdsing@gmail.com</strong>.
               </p>
               <button
                 type="button"
-                onClick={() => void logout()}
-                className="w-full py-2.5 px-4 bg-white/10 hover:bg-white/15 text-white text-xs font-medium rounded-xl cursor-pointer"
+                onClick={() => void switchGoogleAccount()}
+                className="w-full py-3 px-4 bg-white hover:bg-stone-200 text-stone-900 font-semibold text-sm rounded-xl transition-colors cursor-pointer"
               >
-                Cerrar sesión e intentar con otra cuenta
+                Cambiar cuenta de Google (elegir rossdsing@gmail.com)
+              </button>
+              <button
+                type="button"
+                onClick={() => void logout()}
+                className="w-full py-2.5 px-4 bg-white/10 hover:bg-white/15 text-stone-300 text-xs font-medium rounded-xl cursor-pointer"
+              >
+                Cerrar sesión y volver al inicio
               </button>
             </div>
           )}

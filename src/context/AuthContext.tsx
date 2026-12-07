@@ -1,7 +1,9 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import {
+  getRedirectResult,
   onAuthStateChanged,
   signInWithPopup,
+  signInWithRedirect,
   signOut,
   type User,
 } from 'firebase/auth';
@@ -23,6 +25,7 @@ interface AuthContextValue {
   authError: string | null;
   verifyAdminCredentials: (username: string, password: string) => boolean;
   loginWithGoogle: () => Promise<void>;
+  switchGoogleAccount: () => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -31,6 +34,31 @@ const ADMIN_EXPECTED_USER = 'ADMIN';
 const ADMIN_EXPECTED_PASS = 'adminRF2026';
 
 const AuthContext = createContext<AuthContextValue | null>(null);
+
+function formatGoogleAuthError(err: unknown): string {
+  const code =
+    typeof err === 'object' && err !== null && 'code' in err
+      ? String((err as { code?: unknown }).code || '')
+      : '';
+  const host = typeof window !== 'undefined' ? window.location.hostname : '';
+
+  switch (code) {
+    case 'auth/popup-blocked':
+      return 'El navegador bloqueó la ventana emergente de Google. Permite las ventanas emergentes o abre el panel en una pestaña nueva e inténtalo de nuevo.';
+    case 'auth/popup-closed-by-user':
+      return 'Cerraste la ventana de Google antes de completar el inicio de sesión. Haz clic nuevamente en Continuar con Google.';
+    case 'auth/cancelled-popup-request':
+      return 'Se canceló la solicitud anterior de inicio de sesión. Haz clic una vez en Continuar con Google.';
+    case 'auth/unauthorized-domain':
+      return `El dominio actual (${host}) no está autorizado en Firebase Authentication. Agrégalo en Firebase Console → Authentication → Settings → Authorized domains o abre la URL publicada de la app.`;
+    case 'auth/network-request-failed':
+      return 'Error de conexión con Google/Firebase. Verifica tu internet e inténtalo nuevamente.';
+    case 'auth/operation-not-supported-in-this-environment':
+      return 'Este navegador o vista embebida no permite ventanas emergentes de Google. Abre el panel en una pestaña nueva del navegador.';
+    default:
+      return err instanceof Error ? err.message : 'No se pudo completar el inicio de sesión con Google.';
+  }
+}
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
@@ -46,6 +74,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [authError, setAuthError] = useState<string | null>(null);
 
   useEffect(() => {
+    void getRedirectResult(auth).catch((err) => {
+      setAuthError(formatGoogleAuthError(err));
+    });
+
     const unsub = onAuthStateChanged(auth, async (currentUser) => {
       setUser(currentUser);
       setAuthError(null);
@@ -64,15 +96,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const adminRef = doc(db, 'admins', currentUser.uid);
 
         if (isOwnerEmail) {
-          let snapExists = false;
+          // Owner email already satisfies isBootstrappedOwner() in Firestore rules.
+          setIsAdmin(true);
           try {
             const snap = await getDoc(adminRef);
-            snapExists = snap.exists();
-          } catch (err) {
-            handleFirestoreError(err, OperationType.GET, adminPath);
-          }
-          if (!snapExists) {
-            try {
+            if (!snap.exists()) {
               await setDoc(adminRef, {
                 uid: currentUser.uid,
                 email: currentUser.email || BOOTSTRAPPED_ADMIN_EMAIL,
@@ -81,21 +109,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 createdAt: serverTimestamp(),
                 updatedAt: serverTimestamp(),
               });
-            } catch (err) {
-              handleFirestoreError(err, OperationType.CREATE, adminPath);
             }
+          } catch (err) {
+            console.warn('No se pudo sincronizar admins/{uid} (continuando como owner):', err);
           }
-          setIsAdmin(true);
         } else if (currentUser.emailVerified) {
           try {
             const adminSnap = await getDoc(adminRef);
             setIsAdmin(adminSnap.exists());
             if (!adminSnap.exists()) {
-              setAuthError('Acceso denegado: tu cuenta de Google no está autorizada como administrador.');
+              setAuthError(
+                `Acceso denegado: iniciaste sesión con ${currentUser.email}, pero la cuenta propietaria autorizada es ${BOOTSTRAPPED_ADMIN_EMAIL}.`
+              );
             }
           } catch (err) {
             setIsAdmin(false);
-            setAuthError('Acceso denegado: tu cuenta no tiene permisos de administrador.');
+            setAuthError(
+              `Acceso denegado: la cuenta ${currentUser.email} no tiene permisos de administrador. Inicia sesión con ${BOOTSTRAPPED_ADMIN_EMAIL}.`
+            );
             handleFirestoreError(err, OperationType.GET, adminPath);
           }
         } else {
@@ -121,7 +152,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const verifyAdminCredentials = (username: string, password: string): boolean => {
     const valid =
       username.trim().toUpperCase() === ADMIN_EXPECTED_USER &&
-      password === ADMIN_EXPECTED_PASS;
+      password.trim() === ADMIN_EXPECTED_PASS;
     if (valid) {
       setAdminUnlocked(true);
       setAuthError(null);
@@ -138,13 +169,47 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const loginWithGoogle = async () => {
     setAuthError(null);
+    googleProvider.setCustomParameters({ prompt: 'select_account' });
     try {
       await signInWithPopup(auth, googleProvider);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'No se pudo completar el inicio de sesión.';
-      setAuthError(msg);
-      throw err;
+      const code =
+        typeof err === 'object' && err !== null && 'code' in err
+          ? String((err as { code?: unknown }).code || '')
+          : '';
+      const isTopWindow = typeof window !== 'undefined' && window.self === window.top;
+
+      if (
+        isTopWindow &&
+        (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment')
+      ) {
+        try {
+          await signInWithRedirect(auth, googleProvider);
+          return;
+        } catch (redirectErr) {
+          setAuthError(formatGoogleAuthError(redirectErr));
+          return;
+        }
+      }
+
+      setAuthError(formatGoogleAuthError(err));
     }
+  };
+
+  const switchGoogleAccount = async () => {
+    setAuthError(null);
+    setAdminUnlocked(true);
+    try {
+      sessionStorage.setItem(ADMIN_SESSION_KEY, 'true');
+    } catch {
+      // Ignore
+    }
+    try {
+      await signOut(auth);
+    } catch {
+      // Ignore signOut failure before prompting new account
+    }
+    await loginWithGoogle();
   };
 
   const logout = async () => {
@@ -167,6 +232,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         authError,
         verifyAdminCredentials,
         loginWithGoogle,
+        switchGoogleAccount,
         logout,
       }}
     >
