@@ -59,6 +59,7 @@ export const ResponsiveWebSection: React.FC<ResponsiveWebSectionProps> = ({
   onOpenLightbox,
 }) => {
   const [brokenImages, setBrokenImages] = useState<Record<string, boolean>>({});
+  const [imageRatios, setImageRatios] = useState<Record<string, number>>({});
   const [galleryFilter, setGalleryFilter] = useState<string>('Todos');
 
   const bgColor = page.backgroundColor || identity.backgroundColor || '#F8F6FC';
@@ -237,6 +238,17 @@ export const ResponsiveWebSection: React.FC<ResponsiveWebSectionProps> = ({
       const imageHref = normalizeSafeUrl(el.linkUrl);
       const popupAllowed = el.enablePopup !== false;
       const canOpenPopup = hasValidImage && !imageHref && popupAllowed && Boolean(onOpenLightbox);
+      const fallbackRatio = el.w > 0 && el.h > 0 ? el.w / el.h : undefined;
+      const naturalRatio = imageRatios[el.id] || fallbackRatio;
+      const mobileShadow =
+        !isTransparentCutout && s.shadow && s.shadow !== 'none'
+          ? s.shadow === 'lg'
+            ? '0 20px 44px rgba(20, 20, 19, 0.22)'
+            : s.shadow === 'md'
+            ? '0 12px 28px rgba(20, 20, 19, 0.14)'
+            : '0 4px 14px rgba(20, 20, 19, 0.08)'
+          : undefined;
+
       return (
         <div
           key={el.id}
@@ -255,11 +267,22 @@ export const ResponsiveWebSection: React.FC<ResponsiveWebSectionProps> = ({
               });
             }
           }}
-          className={`relative overflow-hidden ${imageHref ? 'cursor-pointer' : canOpenPopup ? 'cursor-zoom-in' : ''}`}
+          className={`relative mx-auto overflow-hidden ${
+            imageHref ? 'cursor-pointer' : canOpenPopup ? 'cursor-zoom-in' : ''
+          }`}
           style={{
+            width: hasValidImage && naturalRatio ? `min(100%, calc(76vh * ${naturalRatio}))` : '100%',
+            maxWidth: '100%',
             borderRadius: `${s.borderRadius ?? radius}px`,
+            padding: s.padding ? `${Math.min(16, s.padding)}px` : undefined,
+            borderWidth: s.borderWidth ? `${s.borderWidth}px` : undefined,
+            borderStyle: s.borderWidth ? 'solid' : undefined,
+            borderColor: s.borderColor,
+            boxShadow: mobileShadow,
             backgroundColor: isTransparentCutout
               ? 'transparent'
+              : hasValidImage
+              ? s.backgroundColor || 'transparent'
               : isDarkSlide
               ? 'rgba(255,255,255,0.1)'
               : '#FFFFFF',
@@ -270,10 +293,17 @@ export const ResponsiveWebSection: React.FC<ResponsiveWebSectionProps> = ({
               src={resolvedImg}
               alt={el.content || el.name}
               referrerPolicy="no-referrer"
+              onLoad={(ev) => {
+                const { naturalWidth, naturalHeight } = ev.currentTarget;
+                if (naturalWidth > 0 && naturalHeight > 0) {
+                  const ratio = naturalWidth / naturalHeight;
+                  setImageRatios((prev) =>
+                    prev[el.id] === ratio ? prev : { ...prev, [el.id]: ratio }
+                  );
+                }
+              }}
               onError={() => setBrokenImages((prev) => ({ ...prev, [el.id]: true }))}
-              className={`w-full max-h-[420px] ${
-                s.objectFit === 'contain' ? 'object-contain mx-auto' : 'object-cover'
-              }`}
+              className="block w-full h-auto object-contain mx-auto"
             />
           ) : (
             <div
