@@ -35,6 +35,7 @@ import type {
   ServiceItem,
   TestimonialItem,
 } from '../types/portfolio';
+import { cleanPriceValue, STANDARD_CURRENCY } from '../utils/currencyFormat';
 
 function stripUndefined<T>(value: T): T {
   if (Array.isArray(value)) {
@@ -179,7 +180,14 @@ export function subscribePublishedPortfolio(
     onSnapshot(
       query(collection(db, 'published_packages'), orderBy('order', 'asc')),
       (snap) => {
-        packages = snap.docs.map((d) => d.data() as PackageItem);
+        packages = snap.docs.map((d) => {
+          const raw = d.data() as PackageItem;
+          return {
+            ...raw,
+            price: cleanPriceValue(raw.price),
+            currency: STANDARD_CURRENCY,
+          };
+        });
         initialized.packages = true;
         emit();
       },
@@ -296,7 +304,14 @@ export function subscribeDraftPortfolio(
     onSnapshot(
       query(collection(db, 'draft_packages'), orderBy('order', 'asc')),
       (snap) => {
-        packages = snap.docs.map((d) => d.data() as PackageItem);
+        packages = snap.docs.map((d) => {
+          const raw = d.data() as PackageItem;
+          return {
+            ...raw,
+            price: cleanPriceValue(raw.price),
+            currency: STANDARD_CURRENCY,
+          };
+        });
         emit();
       },
       (err) => {
@@ -346,8 +361,8 @@ function sanitizePackagePayload(pkg: PackageItem) {
     category: pkg.category,
     name: pkg.name.slice(0, 120),
     description: (pkg.description || '').slice(0, 500),
-    price: (pkg.price || '').slice(0, 60),
-    currency: (pkg.currency || 'USD').slice(0, 12),
+    price: cleanPriceValue(pkg.price).slice(0, 60),
+    currency: STANDARD_CURRENCY,
     billingPeriod: (pkg.billingPeriod || '').slice(0, 60),
     imageUrl: (pkg.imageUrl || '').slice(0, 1000),
     features: (pkg.features || []).slice(0, 30),
@@ -1222,7 +1237,13 @@ export async function publishDraftToLive(
       config: cleanConfig,
       pages: bundle.pages.map((p) => sanitizePagePayload(p)),
       services: bundle.services.map(({ createdAt: _c, updatedAt: _u, ownerUid: _o, ...rest }) => stripUndefined(rest)),
-      packages: bundle.packages.map(({ createdAt: _c, updatedAt: _u, ownerUid: _o, ...rest }) => stripUndefined(rest)),
+      packages: bundle.packages.map(({ createdAt: _c, updatedAt: _u, ownerUid: _o, ...rest }) =>
+        stripUndefined({
+          ...rest,
+          price: cleanPriceValue(rest.price),
+          currency: STANDARD_CURRENCY,
+        })
+      ),
       testimonials: bundle.testimonials.map(({ createdAt: _c, updatedAt: _u, ownerUid: _o, ...rest }) => stripUndefined(rest)),
     };
 

@@ -175,7 +175,7 @@ export const DEFAULT_PACKAGES: PackageItem[] = [
     name: 'Identidad Esencial',
     description: 'Base visual sólida para emprendimientos que inician con imagen profesional.',
     price: '',
-    currency: 'USD',
+    currency: 'USD $',
     billingPeriod: 'Pago único',
     features: [
       'Logotipo principal y variantes',
@@ -194,7 +194,7 @@ export const DEFAULT_PACKAGES: PackageItem[] = [
     name: 'Identidad Integral',
     description: 'Sistema completo de marca listo para desplegar en redes sociales e imprenta.',
     price: '',
-    currency: 'USD',
+    currency: 'USD $',
     billingPeriod: 'Pago único',
     features: [
       'Todo lo incluido en Identidad Esencial',
@@ -213,7 +213,7 @@ export const DEFAULT_PACKAGES: PackageItem[] = [
     name: 'Marca & Lanzamiento',
     description: 'Identidad visual avanzada con empaque, dossier comercial y kit de contenido.',
     price: '',
-    currency: 'USD',
+    currency: 'USD $',
     billingPeriod: 'Proyecto a medida',
     features: [
       'Estrategia y arquitectura visual',
@@ -234,7 +234,7 @@ export const DEFAULT_PACKAGES: PackageItem[] = [
     name: 'PLAN INICIAL',
     description: 'Ideal para negocios pequeños',
     price: '39,99',
-    currency: '$',
+    currency: 'USD $',
     billingPeriod: 'Mensual',
     features: [
       '4 post (1 carrusel)',
@@ -253,7 +253,7 @@ export const DEFAULT_PACKAGES: PackageItem[] = [
     name: 'PLAN EMPRENDEDOR',
     description: 'Equilibrio ideal entre presencia constante y contenido dinámico.',
     price: '59,99',
-    currency: '$',
+    currency: 'USD $',
     billingPeriod: 'Mensual',
     features: [
       '4 post (2 carrusel)',
@@ -273,7 +273,7 @@ export const DEFAULT_PACKAGES: PackageItem[] = [
     name: 'PLAN PRO VIP',
     description: 'Cobertura gráfica integral con organización visual completa de feed.',
     price: '79,99',
-    currency: '$',
+    currency: 'USD $',
     billingPeriod: 'Mensual',
     features: [
       '5 post (2 carrusel)',
@@ -296,7 +296,7 @@ export const DEFAULT_PACKAGES: PackageItem[] = [
     name: 'Pack Reels Esencial',
     description: 'Edición limpia y ágil para creadores y emprendimientos.',
     price: '',
-    currency: '$',
+    currency: 'USD $',
     billingPeriod: 'Mensual',
     features: [
       'Edición vertical 9:16',
@@ -315,7 +315,7 @@ export const DEFAULT_PACKAGES: PackageItem[] = [
     name: 'Pack Edición Pro',
     description: 'Ritmo dinámico, motion graphics y acabado comercial para captar atención.',
     price: '',
-    currency: '$',
+    currency: 'USD $',
     billingPeriod: 'Mensual',
     features: [
       'Edición avanzada para Reels y TikTok',
@@ -334,7 +334,7 @@ export const DEFAULT_PACKAGES: PackageItem[] = [
     name: 'Campaña Audiovisual',
     description: 'Producción y postproducción dedicada para anuncios y lanzamientos.',
     price: '',
-    currency: '$',
+    currency: 'USD $',
     billingPeriod: 'Por campaña',
     features: [
       'Formatos 9:16 y 16:9',

@@ -24,6 +24,7 @@ import type {
   VisualIdentity,
 } from '../../types/portfolio';
 import { resolveAssetUrl } from '../../utils/assetUrl';
+import { formatPackagePrice } from '../../utils/currencyFormat';
 import { normalizeSafeUrl, parseVideoSource, resolveVideoClickTarget } from '../../utils/videoEmbed';
 
 interface ResponsiveWebSectionProps {
@@ -480,12 +481,10 @@ export const ResponsiveWebSection: React.FC<ResponsiveWebSectionProps> = ({
       return (
         <div key={el.id} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {filtered.map((pkg) => {
-            const hasPrice = Boolean(pkg.price && pkg.price.trim().length > 0);
             const whatsappHref = buildWhatsappUrl(
               contact,
               `Hola, me interesa información sobre el paquete "${pkg.name}".`
             );
-            const isShortCurrency = pkg.currency === '$';
 
             return (
               <div
@@ -516,11 +515,7 @@ export const ResponsiveWebSection: React.FC<ResponsiveWebSectionProps> = ({
                         className="text-2xl font-extrabold tabular-nums"
                         style={{ fontFamily: headingFont, color: accentColor }}
                       >
-                        {hasPrice
-                          ? isShortCurrency
-                            ? `$${pkg.price}`
-                            : `${pkg.currency} ${pkg.price}`
-                          : 'A consultar'}
+                        {formatPackagePrice(pkg.price)}
                       </span>
                       {pkg.billingPeriod && (
                         <span className="text-xs text-purple-900/60">/ {pkg.billingPeriod}</span>

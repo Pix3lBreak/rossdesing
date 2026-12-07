@@ -32,6 +32,7 @@ import type {
   VisualIdentity,
 } from '../../types/portfolio';
 import { resolveAssetUrl } from '../../utils/assetUrl';
+import { cleanPriceValue, formatPackagePrice, STANDARD_CURRENCY } from '../../utils/currencyFormat';
 import { normalizeSafeUrl, parseVideoSource, resolveVideoClickTarget } from '../../utils/videoEmbed';
 
 export interface SlideRendererProps {
@@ -1196,12 +1197,11 @@ export const SlideRenderer: React.FC<SlideRendererProps> = ({
           }}
         >
           {filtered.map((pkg) => {
-            const hasPrice = Boolean(pkg.price && pkg.price.trim().length > 0);
+            const hasPrice = Boolean(cleanPriceValue(pkg.price));
             const whatsappHref = buildWhatsappUrl(
               contact,
               `Hola, me interesa información sobre el paquete "${pkg.name}".`
             );
-            const isShortCurrency = pkg.currency === '$';
 
             return (
               <div
@@ -1306,25 +1306,18 @@ export const SlideRenderer: React.FC<SlideRendererProps> = ({
                       )}
 
                       <div className="pb-2 border-b border-purple-200/40 shrink-0">
-                        <div className="flex flex-wrap items-baseline gap-x-1 gap-y-0.5">
+                        <div className="flex flex-wrap items-baseline gap-x-0.5 gap-y-0.5">
                           {hasPrice && (
-                            <input
-                              type="text"
-                              value={pkg.currency}
-                              onPointerDown={(ev) => {
-                                ev.stopPropagation();
-                                onSelectElement?.(el.id);
-                              }}
-                              onClick={(ev) => ev.stopPropagation()}
-                              onDoubleClick={(ev) => ev.stopPropagation()}
-                              onChange={(ev) => onInlineUpdatePackage({ ...pkg, currency: ev.target.value })}
-                              className="w-11 bg-transparent font-extrabold tracking-tight leading-tight outline-none hover:outline-1 hover:outline-dashed hover:outline-amber-500/70 focus:outline-2 focus:outline-amber-500 rounded-xs px-0.5 cursor-text"
+                            <span
+                              className="font-extrabold tracking-tight leading-tight whitespace-nowrap select-none"
                               style={{
                                 fontFamily: headingFont,
-                                fontSize: `${22 * fontScale}px`,
+                                fontSize: `${24 * fontScale}px`,
                                 color: accentColor,
                               }}
-                            />
+                            >
+                              {STANDARD_CURRENCY}
+                            </span>
                           )}
                           <input
                             type="text"
@@ -1336,8 +1329,24 @@ export const SlideRenderer: React.FC<SlideRendererProps> = ({
                             }}
                             onClick={(ev) => ev.stopPropagation()}
                             onDoubleClick={(ev) => ev.stopPropagation()}
-                            onChange={(ev) => onInlineUpdatePackage({ ...pkg, price: ev.target.value })}
-                            className="min-w-[100px] max-w-[165px] flex-1 bg-transparent tabular-nums font-extrabold tracking-tight leading-tight outline-none hover:outline-1 hover:outline-dashed hover:outline-amber-500/70 focus:outline-2 focus:outline-amber-500 focus:bg-amber-500/10 rounded-xs px-0.5 placeholder:opacity-100 cursor-text"
+                            onChange={(ev) =>
+                              onInlineUpdatePackage({
+                                ...pkg,
+                                currency: STANDARD_CURRENCY,
+                                price: ev.target.value,
+                              })
+                            }
+                            onBlur={(ev) => {
+                              const cleaned = cleanPriceValue(ev.target.value);
+                              if (cleaned !== (pkg.price || '') || pkg.currency !== STANDARD_CURRENCY) {
+                                onInlineUpdatePackage({
+                                  ...pkg,
+                                  currency: STANDARD_CURRENCY,
+                                  price: cleaned,
+                                });
+                              }
+                            }}
+                            className="min-w-[90px] max-w-[165px] flex-1 bg-transparent tabular-nums font-extrabold tracking-tight leading-tight outline-none hover:outline-1 hover:outline-dashed hover:outline-amber-500/70 focus:outline-2 focus:outline-amber-500 focus:bg-amber-500/10 rounded-xs px-0.5 placeholder:opacity-100 cursor-text"
                             style={{
                               fontFamily: headingFont,
                               fontSize: `${(hasPrice ? 28 : 22) * fontScale}px`,
@@ -1518,11 +1527,7 @@ export const SlideRenderer: React.FC<SlideRendererProps> = ({
                               color: accentColor,
                             }}
                           >
-                            {hasPrice
-                              ? isShortCurrency
-                                ? `$${pkg.price}`
-                                : `${pkg.currency} ${pkg.price}`
-                              : 'A consultar'}
+                            {formatPackagePrice(pkg.price)}
                           </span>
                           {pkg.billingPeriod && (
                             <span className="text-[11px] opacity-65 font-medium whitespace-nowrap">

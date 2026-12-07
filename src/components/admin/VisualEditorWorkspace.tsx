@@ -86,6 +86,7 @@ import {
   type VideoClickMode,
 } from '../../utils/videoEmbed';
 import { splitDynamicBlockToElements } from '../../utils/splitDynamicBlock';
+import { cleanPriceValue, formatPackagePrice, STANDARD_CURRENCY } from '../../utils/currencyFormat';
 import { MediaLibraryView } from './MediaLibraryView';
 
 interface VisualEditorWorkspaceProps {
@@ -3183,7 +3184,7 @@ export const VisualEditorWorkspace: React.FC<VisualEditorWorkspaceProps> = ({
                           name: 'Nuevo Plan',
                           description: 'Descripción breve del paquete.',
                           price: '',
-                          currency: 'USD',
+                          currency: STANDARD_CURRENCY,
                           billingPeriod: 'Pago único',
                           imageUrl: '',
                           features: ['Entregable principal incluido', 'Asesoría personalizada'],
@@ -3277,7 +3278,7 @@ export const VisualEditorWorkspace: React.FC<VisualEditorWorkspaceProps> = ({
                                   {pkg.name || 'Sin nombre'}
                                 </div>
                                 <div className="text-[10px] text-stone-400 truncate">
-                                  {pkg.price ? `${pkg.currency} ${pkg.price}` : 'A consultar'}
+                                  {formatPackagePrice(pkg.price)}
                                   {pkg.isPopular ? ' · Más Popular' : ''}
                                 </div>
                               </div>
@@ -3349,29 +3350,38 @@ export const VisualEditorWorkspace: React.FC<VisualEditorWorkspaceProps> = ({
                                   />
                                 </div>
                                 <div className="grid grid-cols-3 gap-1.5">
-                                  <div>
-                                    <label className="text-[10px] text-stone-400">Precio</label>
-                                    <input
-                                      type="text"
-                                      placeholder="A consultar"
-                                      value={pkg.price || ''}
-                                      onChange={(e) =>
-                                        updatePackageDraft({ ...pkg, price: e.target.value })
-                                      }
-                                      className="w-full mt-0.5 px-2 py-1 bg-black/50 border border-white/15 rounded text-white text-[11px] tabular-nums"
-                                    />
-                                  </div>
-                                  <div>
-                                    <label className="text-[10px] text-stone-400">Moneda</label>
-                                    <input
-                                      type="text"
-                                      value={pkg.currency}
-                                      onChange={(e) =>
-                                        updatePackageDraft({ ...pkg, currency: e.target.value })
-                                      }
-                                      className="w-full mt-0.5 px-2 py-1 bg-black/50 border border-white/15 rounded text-white text-[11px]"
-                                    />
-                                  </div>
+                                    <div>
+                                      <label className="text-[10px] text-stone-400">Precio</label>
+                                      <input
+                                        type="text"
+                                        placeholder="A consultar"
+                                        value={pkg.price || ''}
+                                        onChange={(e) =>
+                                          updatePackageDraft({
+                                            ...pkg,
+                                            currency: STANDARD_CURRENCY,
+                                            price: e.target.value,
+                                          })
+                                        }
+                                        onBlur={(e) =>
+                                          updatePackageDraft({
+                                            ...pkg,
+                                            currency: STANDARD_CURRENCY,
+                                            price: cleanPriceValue(e.target.value),
+                                          })
+                                        }
+                                        className="w-full mt-0.5 px-2 py-1 bg-black/50 border border-white/15 rounded text-white text-[11px] tabular-nums"
+                                      />
+                                    </div>
+                                    <div>
+                                      <label className="text-[10px] text-stone-400">Moneda</label>
+                                      <input
+                                        type="text"
+                                        readOnly
+                                        value={STANDARD_CURRENCY}
+                                        className="w-full mt-0.5 px-2 py-1 bg-black/30 border border-white/10 rounded text-amber-300 font-semibold text-[11px] cursor-not-allowed"
+                                      />
+                                    </div>
                                   <div>
                                     <label className="text-[10px] text-stone-400">Ciclo</label>
                                     <input
@@ -4711,7 +4721,7 @@ export const VisualEditorWorkspace: React.FC<VisualEditorWorkspaceProps> = ({
                           name: 'Nuevo Plan',
                           description: 'Descripción breve del paquete.',
                           price: '',
-                          currency: 'USD',
+                          currency: STANDARD_CURRENCY,
                           billingPeriod: 'Pago único',
                           imageUrl: '',
                           features: ['Entregable principal incluido', 'Asesoría personalizada'],
@@ -4925,7 +4935,20 @@ export const VisualEditorWorkspace: React.FC<VisualEditorWorkspaceProps> = ({
                                       type="text"
                                       placeholder="A consultar"
                                       value={pkg.price || ''}
-                                      onChange={(e) => updatePackageDraft({ ...pkg, price: e.target.value })}
+                                      onChange={(e) =>
+                                        updatePackageDraft({
+                                          ...pkg,
+                                          currency: STANDARD_CURRENCY,
+                                          price: e.target.value,
+                                        })
+                                      }
+                                      onBlur={(e) =>
+                                        updatePackageDraft({
+                                          ...pkg,
+                                          currency: STANDARD_CURRENCY,
+                                          price: cleanPriceValue(e.target.value),
+                                        })
+                                      }
                                       className="w-full mt-1 px-2.5 py-1.5 bg-black/50 border border-white/15 rounded-lg text-xs text-white tabular-nums"
                                     />
                                   </div>
@@ -4933,10 +4956,9 @@ export const VisualEditorWorkspace: React.FC<VisualEditorWorkspaceProps> = ({
                                     <label className="text-[10px] text-stone-400">Moneda</label>
                                     <input
                                       type="text"
-                                      placeholder="USD / $"
-                                      value={pkg.currency}
-                                      onChange={(e) => updatePackageDraft({ ...pkg, currency: e.target.value })}
-                                      className="w-full mt-1 px-2.5 py-1.5 bg-black/50 border border-white/15 rounded-lg text-xs text-white"
+                                      readOnly
+                                      value={STANDARD_CURRENCY}
+                                      className="w-full mt-1 px-2.5 py-1.5 bg-black/30 border border-white/10 rounded-lg text-xs text-amber-300 font-semibold cursor-not-allowed"
                                     />
                                   </div>
                                   <div>

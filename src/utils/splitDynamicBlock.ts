@@ -6,6 +6,7 @@ import type {
   TestimonialItem,
   VisualIdentity,
 } from '../types/portfolio';
+import { formatPackagePrice } from './currencyFormat';
 
 interface SplitContext {
   identity: VisualIdentity;
@@ -121,11 +122,7 @@ export function splitDynamicBlockToElements(
 
       // 4. Price + cycle
       const hasPrice = Boolean(pkg.price && pkg.price.trim().length > 0);
-      const priceText = hasPrice
-        ? pkg.currency === '$'
-          ? `$${pkg.price}`
-          : `${pkg.currency} ${pkg.price}`
-        : 'A consultar';
+      const priceText = formatPackagePrice(pkg.price);
       const priceLine = pkg.billingPeriod ? `${priceText}  / ${pkg.billingPeriod}` : priceText;
 
       results.push({

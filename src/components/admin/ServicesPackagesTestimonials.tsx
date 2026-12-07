@@ -26,6 +26,7 @@ import type {
   TestimonialItem,
 } from '../../types/portfolio';
 import { MediaLibraryView } from './MediaLibraryView';
+import { cleanPriceValue, formatPackagePrice, STANDARD_CURRENCY } from '../../utils/currencyFormat';
 
 // ==========================================
 // 1. SERVICES MANAGER
@@ -249,7 +250,7 @@ export const PackagesManager: React.FC<{
       name: '',
       description: '',
       price: '',
-      currency: 'USD',
+      currency: STANDARD_CURRENCY,
       billingPeriod: 'Pago único',
       imageUrl: '',
       features: [],
@@ -258,7 +259,7 @@ export const PackagesManager: React.FC<{
       visible: true,
       order: packages.length + 1,
     };
-    setEditing(item);
+    setEditing({ ...item, currency: STANDARD_CURRENCY, price: cleanPriceValue(item.price) });
     setFeaturesText((item.features || []).join('\n'));
   };
 
@@ -268,6 +269,8 @@ export const PackagesManager: React.FC<{
     await saveDraftPackage(
       {
         ...editing,
+        currency: STANDARD_CURRENCY,
+        price: cleanPriceValue(editing.price),
         features: featuresText
           .split('\n')
           .map((s) => s.trim())
@@ -342,7 +345,7 @@ export const PackagesManager: React.FC<{
               </div>
               <h3 className="text-base font-semibold text-white">{pkg.name}</h3>
               <div className="text-xl font-bold tabular-nums text-white">
-                {pkg.price ? `${pkg.currency} ${pkg.price}` : 'A consultar (sin precio definido)'}
+                {formatPackagePrice(pkg.price, 'A consultar (sin precio definido)')}
               </div>
               <p className="text-xs text-stone-400 leading-relaxed">{pkg.description}</p>
             </div>
@@ -437,12 +440,12 @@ export const PackagesManager: React.FC<{
                 />
               </div>
               <div>
-                <label className="text-[11px] text-stone-400">Moneda</label>
+                <label className="text-[11px] text-stone-400">Moneda (estándar)</label>
                 <input
                   type="text"
-                  value={editing.currency}
-                  onChange={(e) => setEditing({ ...editing, currency: e.target.value })}
-                  className="w-full mt-1 px-3 py-2 text-sm bg-black/40 border border-white/15 rounded-lg text-white"
+                  readOnly
+                  value={STANDARD_CURRENCY}
+                  className="w-full mt-1 px-3 py-2 text-sm bg-black/25 border border-white/10 rounded-lg text-amber-300 font-semibold cursor-not-allowed"
                 />
               </div>
               <div>
